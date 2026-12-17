@@ -81,12 +81,37 @@ function isDashFlag(token) {
   return token.startsWith('-');
 }
 
+function longOptionName(token) {
+  if (!token.startsWith('--')) return null;
+  const eq = token.indexOf('=');
+  if (eq === -1) return null;
+  return token.slice(2, eq);
+}
+
 function removeKeyfileOptions(text) {
-  return text.replace(/--keyfile(?:=|\s+)(?:"[^"]*"|'[^']*'|\S+)/g, '');
+  const tokens = grammarTokens(text);
+  const kept = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token === '--keyfile') {
+      i += 1;
+      continue;
+    }
+    if (longOptionName(token) === 'keyfile') {
+      continue;
+    }
+    kept.push(token);
+  }
+  return kept.join(' ');
 }
 
 function hasKeyfileOption(text) {
-  return /--keyfile(?:=|\s+)\S+/.test(text);
+  const tokens = grammarTokens(text);
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] === '--keyfile' && i + 1 < tokens.length) return true;
+    if (longOptionName(tokens[i]) === 'keyfile') return true;
+  }
+  return false;
 }
 
 function isAllowedSignerCommand(text) {

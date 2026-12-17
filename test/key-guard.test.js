@@ -285,6 +285,27 @@ describe('key-guard hook', () => {
       }
     });
 
+    it('denies bundled signer when key path sits on a non-keyfile option token (#22)', async () => {
+      const deny = JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON });
+      const cases = [
+        `lnurl-auth --not--keyfile ${keyPath}`,
+        `node ${lnurlJs} --not--keyfile ${keyPath}`,
+        `lnurl-auth foo--keyfile ${keyPath}`,
+        `node ${lnurlJs} foo--keyfile ${keyPath}`,
+        `lnurl-auth --not--keyfile=${keyPath}`,
+        `node ${lnurlJs} --not--keyfile=${keyPath}`,
+        `lnurl-auth foo--keyfile=${keyPath}`,
+        `node ${lnurlJs} foo--keyfile=${keyPath}`,
+      ];
+      for (const command of cases) {
+        const result = await runHook(
+          basePre({ tool_profile: { name: 'shell', input: { command } } }),
+        );
+        assertHookHygiene(result, command);
+        expect(result.stdout.trim(), command).toBe(deny);
+      }
+    });
+
     it('allows simple bundled signer commands with --keyfile only', async () => {
       const nodeBin = process.execPath;
       const cases = [
