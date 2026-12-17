@@ -333,6 +333,57 @@ describe('key-guard hook', () => {
     });
   });
 
+  describe('signer-exception allowlist grammar (#20)', () => {
+    const deny = JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON });
+    const baseCmd = (bin) => `${bin} --keyfile ${keyPath}`;
+
+    it('denies a trailing closing parenthesis on lnurl-auth and lnurl_auth.js', async () => {
+      for (const command of [
+        `${baseCmd('lnurl-auth')} )`,
+        `${baseCmd('lnurl_auth.js')} )`,
+      ]) {
+        const result = await runHook(
+          basePre({ tool_profile: { name: 'shell', input: { command } } }),
+        );
+        assertHookHygiene(result, command);
+        expect(result.stdout.trim(), command).toBe(deny);
+      }
+    });
+
+    it('denies characters outside the allowlist alphabet on otherwise valid signer commands', async () => {
+      const offenders = [
+        '"',
+        "'",
+        '(',
+        ')',
+        '[',
+        ']',
+        '{',
+        '}',
+        '\\',
+        '$',
+        '`',
+        ';',
+        '&',
+        '|',
+        '<',
+        '>',
+        '\n',
+      ];
+      for (const ch of offenders) {
+        const command =
+          ch === '\n'
+            ? `${baseCmd('lnurl-auth')}\nx`
+            : `${baseCmd('lnurl-auth')}${ch}`;
+        const result = await runHook(
+          basePre({ tool_profile: { name: 'shell', input: { command } } }),
+        );
+        assertHookHygiene(result, command);
+        expect(result.stdout.trim(), `char ${JSON.stringify(ch)}`).toBe(deny);
+      }
+    });
+  });
+
   it('allows node skills script and lnurl-auth bin with --keyfile to master key', async () => {
     const commands = [
       `node skills/lnurl-auth/scripts/lnurl_auth.js --keyfile ${keyPath} lnurl1`,

@@ -10,8 +10,13 @@ const PRE_DENY_REASON =
 const POST_WARN_CONTEXT =
   'The previous tool output contains the lnurl-auth plugin master signing key. Do not repeat, store, log, or commit it. Tell the user their master key was exposed in tool output so they can rotate it (generate a new key with --generate).';
 
-const SHELL_CONTROL_RE = /[;&|`<>\n]|&&|\|\||`|\$\(/;
-const LINE_CONTINUATION_RE = /\\\s*$/m;
+const GRAMMAR_WORD = /[A-Za-z0-9._~/@:+-]+/;
+const GRAMMAR_TOKEN = new RegExp(
+  `(?:--${GRAMMAR_WORD.source}=${GRAMMAR_WORD.source}|${GRAMMAR_WORD.source})`,
+);
+const ALLOWLIST_COMMAND_RE = new RegExp(
+  `^${GRAMMAR_TOKEN.source}(?: +${GRAMMAR_TOKEN.source})*$`,
+);
 
 function defaultKeyPath() {
   return path.join(os.homedir(), KEY_REL);
@@ -58,18 +63,14 @@ function executableBase(token) {
   return i === -1 ? token : token.slice(i + 1);
 }
 
-function shellTokens(text) {
-  const tokens = [];
-  const re = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\S+/g;
-  let m;
-  while ((m = re.exec(text)) !== null) {
-    let t = m[0];
-    if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
-      t = t.slice(1, -1);
-    }
-    tokens.push(t);
-  }
-  return tokens;
+function matchesAllowlistGrammar(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  return ALLOWLIST_COMMAND_RE.test(trimmed);
+}
+
+function grammarTokens(text) {
+  return text.trim().split(/ +/).filter(Boolean);
 }
 
 function isNodeExecutable(token) {
@@ -92,10 +93,9 @@ function isAllowedSignerCommand(text) {
   if (referencesRawKey(text)) return false;
   if (!referencesKeyPath(text)) return false;
   if (!hasKeyfileOption(text)) return false;
-  if (SHELL_CONTROL_RE.test(text)) return false;
-  if (LINE_CONTINUATION_RE.test(text)) return false;
+  if (!matchesAllowlistGrammar(text)) return false;
 
-  const tokens = shellTokens(text);
+  const tokens = grammarTokens(text);
   if (tokens.length === 0) return false;
 
   const firstBase = executableBase(tokens[0]);
@@ -110,8 +110,7 @@ function isAllowedSignerCommand(text) {
     return false;
   }
 
-  let stripped = removeKeyfileOptions(text);
-  stripped = stripped.replace(/\$\([^)]*\)/g, '');
+  const stripped = removeKeyfileOptions(text);
   if (referencesKeyPath(stripped)) return false;
 
   return true;
