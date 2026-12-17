@@ -50,25 +50,63 @@ function referencesRawKey(text) {
   return RAW_KEY_RE.test(text ?? '');
 }
 
-const SIGNER_MARKERS = [
-  /\blnurl-auth\b/,
-  /lnurl_auth\.js/,
-  /skills\/lnurl-auth\/scripts\/lnurl_auth\.js/,
-];
+function executableBase(token) {
+  const i = Math.max(token.lastIndexOf('/'), token.lastIndexOf('\\'));
+  return i === -1 ? token : token.slice(i + 1);
+}
 
-function mentionsSigner(text) {
-  return SIGNER_MARKERS.some((re) => re.test(text));
+function isBundledSignerSegment(segment) {
+  const s = segment.trim();
+  if (!s) return true;
+  const first = s.split(/\s+/)[0];
+  const base = executableBase(first);
+
+  if (base === 'lnurl-auth') return true;
+  if (base === 'lnurl_auth.js') return true;
+
+  if (base === 'node') {
+    return (
+      /\blnurl_auth\.js(?:\s|$)/.test(s) ||
+      /skills\/lnurl-auth\/scripts\/lnurl_auth\.js/.test(s)
+    );
+  }
+  return false;
+}
+
+const CHAIN_SPLIT_RE = /\s*(?:;|&&|\|\|?)\s*/;
+
+function collectChainSegments(text) {
+  const segments = [];
+  const queue = [text];
+  while (queue.length > 0) {
+    let cur = queue.shift();
+    cur = cur.replace(/\$\(([^()]*)\)/g, (_, inner) => {
+      queue.push(inner);
+      return ' ';
+    });
+    for (const part of cur.split(CHAIN_SPLIT_RE)) {
+      const t = part.trim();
+      if (t) segments.push(t);
+    }
+  }
+  return segments;
+}
+
+function removeKeyfileOptions(text) {
+  return text.replace(/--keyfile(?:=|\s+)(?:"[^"]*"|'[^']*'|\S+)/g, '');
 }
 
 function isSignerKeyfileOnly(text) {
-  if (!mentionsSigner(text)) return false;
   if (referencesRawKey(text)) return false;
+  if (!referencesKeyPath(text)) return false;
   if (!/--keyfile(?:=|\s+)\S+/.test(text)) return false;
-  let stripped = text;
-  for (const re of SIGNER_MARKERS) {
-    stripped = stripped.replace(re, '');
+
+  for (const seg of collectChainSegments(text)) {
+    if (!isBundledSignerSegment(seg)) return false;
   }
-  stripped = stripped.replace(/--keyfile(?:=|\s+)(?:"[^"]*"|'[^']*'|\S+)/g, '');
+
+  let stripped = removeKeyfileOptions(text);
+  stripped = stripped.replace(/\$\([^()]*\)/g, '');
   return !referencesKeyPath(stripped);
 }
 
@@ -86,9 +124,38 @@ function collectPreText(event) {
   return chunks.filter(Boolean).join('\n');
 }
 
+function extractShellCommands(event) {
+  const commands = [];
+  const toolInput = event.tool_input;
+  if (toolInput != null && typeof toolInput === 'object' && typeof toolInput.command === 'string') {
+    commands.push(toolInput.command);
+  }
+  const profileInput = event.tool_profile?.input;
+  if (
+    profileInput != null &&
+    typeof profileInput === 'object' &&
+    typeof profileInput.command === 'string'
+  ) {
+    commands.push(profileInput.command);
+  }
+  return commands;
+}
+
+function preToolAllowsKeyReference(event) {
+  const commands = extractShellCommands(event);
+  if (commands.length > 0) {
+    return commands.every(
+      (cmd) =>
+        (!referencesKeyPath(cmd) && !referencesRawKey(cmd)) || isSignerKeyfileOnly(cmd),
+    );
+  }
+  const text = collectPreText(event);
+  return isSignerKeyfileOnly(text);
+}
+
 function handlePreToolUse(event) {
   const text = collectPreText(event);
-  if (isSignerKeyfileOnly(text)) return;
+  if (preToolAllowsKeyReference(event)) return;
   if (referencesKeyPath(text) || referencesRawKey(text)) {
     process.stdout.write(`${JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON })}\n`);
   }

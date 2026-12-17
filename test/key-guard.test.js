@@ -131,6 +131,79 @@ describe('key-guard hook', () => {
     expect(result.stderr).toBe('');
   });
 
+  it('denies cat with decoy --keyfile on native tool_input and shell profile', async () => {
+    const cmd = `cat ${keyPath} --keyfile /tmp/decoy`;
+    const deny = JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON });
+    for (const event of [
+      basePre({ tool_input: { command: cmd } }),
+      basePre({
+        tool_profile: { name: 'shell', input: { command: cmd } },
+      }),
+    ]) {
+      const result = await runHook(event);
+      expect(result.code).toBe(0);
+      expect(result.stderr).toBe('');
+      expect(result.stdout.trim()).toBe(deny);
+      expect(result.stdout).not.toContain(FAKE_KEY);
+    }
+  });
+
+  it('denies when master key path appears outside --keyfile on lnurl-auth bin', async () => {
+    const event = basePre({
+      tool_profile: {
+        name: 'shell',
+        input: { command: `lnurl-auth --keyfile /tmp/other ${keyPath}` },
+      },
+    });
+    const result = await runHook(event);
+    expect(result.stdout.trim()).toBe(JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON }));
+  });
+
+  it('denies chained commands when any segment is not the bundled signer', async () => {
+    const signer = `lnurl-auth --keyfile /tmp/x`;
+    const chains = [
+      `cat ${keyPath}`,
+      `cat ${keyPath} ; ${signer}`,
+      `cat ${keyPath} && ${signer}`,
+      `cat ${keyPath} | ${signer}`,
+      `echo $(cat ${keyPath})`,
+      `cat ${keyPath} && lnurl-auth --keyfile /tmp/x`,
+    ];
+    const deny = JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON });
+    for (const command of chains) {
+      const result = await runHook(
+        basePre({ tool_profile: { name: 'shell', input: { command } } }),
+      );
+      expect(result.stdout.trim(), command).toBe(deny);
+    }
+  });
+
+  it('allows a chain of only bundled signers with master key only in --keyfile', async () => {
+    const cmd = [
+      `node ${path.join(ROOT, 'lnurl_auth.js')} --keyfile ${keyPath} lnurl1a`,
+      `lnurl-auth --keyfile ${keyPath} lnurl1b`,
+    ].join(' && ');
+    const result = await runHook(
+      basePre({ tool_profile: { name: 'shell', input: { command: cmd } } }),
+    );
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toBe('');
+  });
+
+  it('allows node skills script and lnurl-auth bin with --keyfile to master key', async () => {
+    const commands = [
+      `node skills/lnurl-auth/scripts/lnurl_auth.js --keyfile ${keyPath} lnurl1`,
+      `lnurl-auth --keyfile ${keyPath} lnurl1`,
+    ];
+    for (const command of commands) {
+      const result = await runHook(
+        basePre({ tool_profile: { name: 'shell', input: { command } } }),
+      );
+      expect(result.stdout, command).toBe('');
+      expect(result.stderr).toBe('');
+    }
+  });
+
   it('has no opinion on unrelated shell commands', async () => {
     const event = basePre({
       tool_profile: {
