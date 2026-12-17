@@ -31,6 +31,12 @@ describe('Agent Plugins 1.1.0 package identity', () => {
     expect(validate(manifest), JSON.stringify(validate.errors, null, 2)).toBe(true);
   });
 
+  it('hooks.json validates against the official schema', () => {
+    const validate = compileSchema('hooks.schema.json');
+    const manifest = readJSON('hooks.json');
+    expect(validate(manifest), JSON.stringify(validate.errors, null, 2)).toBe(true);
+  });
+
   it('every shipped version field agrees on VERSION', () => {
     const version = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
     expect(version).toBe('1.5.0');
