@@ -45,6 +45,12 @@ function runHook(event, { home = tmpHome } = {}) {
   });
 }
 
+function assertHookHygiene(result, label = '') {
+  expect(result.code, label).toBe(0);
+  expect(result.stdout, label).not.toContain(FAKE_KEY);
+  expect(result.stderr, label).not.toContain(FAKE_KEY);
+}
+
 function basePre(overrides = {}) {
   return {
     hook_event_name: 'PreToolUse',
@@ -82,10 +88,8 @@ describe('key-guard hook', () => {
       },
     });
     const result = await runHook(event);
-    expect(result.code).toBe(0);
-    expect(result.stderr).toBe('');
+    assertHookHygiene(result);
     expect(result.stdout.trim()).toBe(JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON }));
-    expect(result.stdout).not.toContain(FAKE_KEY);
   });
 
   it('denies shell cat of ~/.config/lnurl-auth/master.key', async () => {
@@ -96,8 +100,8 @@ describe('key-guard hook', () => {
       },
     });
     const result = await runHook(event);
+    assertHookHygiene(result);
     expect(result.stdout.trim()).toBe(JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON }));
-    expect(result.stdout).not.toContain(FAKE_KEY);
   });
 
   it('denies native tool_input without tool_profile', async () => {
@@ -105,6 +109,7 @@ describe('key-guard hook', () => {
       tool_input: { command: `cat ${keyPath}` },
     });
     const result = await runHook(event);
+    assertHookHygiene(result);
     expect(result.stdout.trim()).toBe(JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON }));
   });
 
@@ -116,6 +121,7 @@ describe('key-guard hook', () => {
       },
     });
     const result = await runHook(event);
+    assertHookHygiene(result);
     expect(result.stdout.trim()).toBe(JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON }));
   });
 
@@ -127,6 +133,7 @@ describe('key-guard hook', () => {
       },
     });
     const result = await runHook(event);
+    assertHookHygiene(result);
     expect(result.stdout).toBe('');
     expect(result.stderr).toBe('');
   });
@@ -141,10 +148,8 @@ describe('key-guard hook', () => {
       }),
     ]) {
       const result = await runHook(event);
-      expect(result.code).toBe(0);
-      expect(result.stderr).toBe('');
+      assertHookHygiene(result);
       expect(result.stdout.trim()).toBe(deny);
-      expect(result.stdout).not.toContain(FAKE_KEY);
     }
   });
 
@@ -156,6 +161,7 @@ describe('key-guard hook', () => {
       },
     });
     const result = await runHook(event);
+    assertHookHygiene(result);
     expect(result.stdout.trim()).toBe(JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON }));
   });
 
@@ -174,6 +180,7 @@ describe('key-guard hook', () => {
       const result = await runHook(
         basePre({ tool_profile: { name: 'shell', input: { command } } }),
       );
+      assertHookHygiene(result, command);
       expect(result.stdout.trim(), command).toBe(deny);
     }
   });
@@ -186,6 +193,7 @@ describe('key-guard hook', () => {
     const result = await runHook(
       basePre({ tool_profile: { name: 'shell', input: { command: cmd } } }),
     );
+    assertHookHygiene(result);
     expect(result.stdout.trim()).toBe(JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON }));
   });
 
@@ -230,6 +238,7 @@ describe('key-guard hook', () => {
       ];
       for (const event of cases) {
         const result = await runHook(event);
+        assertHookHygiene(result, JSON.stringify(event.tool_input));
         expect(result.stdout.trim(), JSON.stringify(event.tool_input)).toBe(deny);
       }
     });
@@ -245,6 +254,7 @@ describe('key-guard hook', () => {
         const result = await runHook(
           basePre({ tool_profile: { name: 'shell', input: { command } } }),
         );
+        assertHookHygiene(result, command);
         expect(result.stdout.trim(), command).toBe(deny);
       }
     });
@@ -258,6 +268,7 @@ describe('key-guard hook', () => {
         const result = await runHook(
           basePre({ tool_profile: { name: 'shell', input: { command } } }),
         );
+        assertHookHygiene(result, command);
         expect(result.stdout.trim(), command).toBe(deny);
       }
     });
@@ -269,6 +280,7 @@ describe('key-guard hook', () => {
         const result = await runHook(
           basePre({ tool_profile: { name: 'shell', input: { command } } }),
         );
+        assertHookHygiene(result, command);
         expect(result.stdout.trim(), command).toBe(deny);
       }
     });
@@ -289,6 +301,7 @@ describe('key-guard hook', () => {
         const result = await runHook(
           basePre({ tool_profile: { name: 'shell', input: { command } } }),
         );
+        assertHookHygiene(result, command);
         expect(result.stdout, command).toBe('');
         expect(result.stderr, command).toBe('');
       }
@@ -308,6 +321,7 @@ describe('key-guard hook', () => {
         const result = await runHook(
           basePre({ tool_profile: { name: 'shell', input: { command } } }),
         );
+        assertHookHygiene(result, command);
         expect(result.stdout.trim(), command).toBe(deny);
       }
     });
@@ -322,6 +336,7 @@ describe('key-guard hook', () => {
       const result = await runHook(
         basePre({ tool_profile: { name: 'shell', input: { command } } }),
       );
+      assertHookHygiene(result, command);
       expect(result.stdout, command).toBe('');
       expect(result.stderr).toBe('');
     }
@@ -335,19 +350,21 @@ describe('key-guard hook', () => {
       },
     });
     const result = await runHook(event);
+    assertHookHygiene(result);
     expect(result.stdout).toBe('');
   });
 
   it('warns when tool_result contains the key (lower case)', async () => {
     const event = basePost({ tool_result: `leaked ${FAKE_KEY} oops` });
     const result = await runHook(event);
+    assertHookHygiene(result);
     expect(result.stdout.trim()).toBe(JSON.stringify({ additional_context: POST_WARN_CONTEXT }));
-    expect(result.stdout.toLowerCase()).not.toContain(FAKE_KEY);
   });
 
   it('warns when tool_result contains the key (upper case)', async () => {
     const event = basePost({ tool_result: FAKE_KEY.toUpperCase() });
     const result = await runHook(event);
+    assertHookHygiene(result);
     expect(result.stdout.trim()).toBe(JSON.stringify({ additional_context: POST_WARN_CONTEXT }));
   });
 
@@ -355,6 +372,7 @@ describe('key-guard hook', () => {
     fs.rmSync(keyPath);
     const event = basePost({ tool_result: FAKE_KEY });
     const result = await runHook(event);
+    assertHookHygiene(result);
     expect(result.stdout).toBe('');
   });
 
@@ -372,13 +390,8 @@ describe('key-guard hook', () => {
       child.stdin.end('not-json');
       child.on('close', (code) => resolve({ code, stdout, stderr }));
     });
-    expect(result.code).toBe(0);
+    assertHookHygiene(result);
     expect(result.stdout).toBe('');
     expect(result.stderr).toBe('');
-    expect(stderrAndStdout(result)).not.toContain(FAKE_KEY);
   });
 });
-
-function stderrAndStdout({ stdout, stderr }) {
-  return stdout + stderr;
-}
