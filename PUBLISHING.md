@@ -172,7 +172,7 @@ Fuentes consultadas:
 
 | Requisito | Estado | Evidencia |
 |---|---|---|
-| `.claude-plugin/plugin.json` | LISTO | Metadata, version `1.4.1`, MIT y MCP server |
+| `.claude-plugin/plugin.json` | LISTO | Metadata, version `1.5.0`, MIT y MCP server |
 | Skill compatible | LISTO | `SKILL.md` en la raiz con frontmatter valido |
 | `.mcp.json` | LISTO | Servidor stdio `node mcp/server.js`, sin dependencias npm |
 | MCP server funcional | LISTO | Tests MCP y roundtrip local |
@@ -224,7 +224,7 @@ Fuentes consultadas:
 | `files` restrictivo | LISTO | 7 entradas intencionadas |
 | Shebang ejecutable | LISTO | `lnurl_auth.js` mode `755` |
 | README y LICENSE | LISTO | Incluidos automaticamente y confirmados en pack |
-| Version sincronizada | LISTO | `1.4.1` en package, lock, plugins, MCP y skills |
+| Version sincronizada | LISTO | `1.5.0` en package, lock, plugins, MCP y skills |
 | Paquete construible | LISTO | `npm pack --dry-run`: 11 archivos, sin tests ni docs internos |
 | Cuenta/login de npm | PENDIENTE EXTERNO | No se ejecuto `npm login` |
 | Publicacion en registry | PENDIENTE EXTERNO | `npm view lnurl-auth` devuelve 404 porque aun no se publico |
@@ -244,7 +244,7 @@ plataformas correspondientes.
 npm login
 npm publish
 npm view lnurl-auth version
-npm install -g lnurl-auth@1.4.1
+npm install -g lnurl-auth@1.5.0
 lnurl-auth --help
 ```
 
@@ -285,7 +285,7 @@ excluye, asi que no altera el tarball.
 | Archivos de soporte regulares | LISTO | `scripts/lnurl_auth.js` |
 | Metadata runtime de OpenClaw | LISTO | `metadata.openclaw.requires.bins` y `envVars` |
 | Bundle menor a los limites | LISTO | 2 archivos en dry-run |
-| Preflight CLI | LISTO | `would-publish`, version `1.4.1`, sin token |
+| Preflight CLI | LISTO | `would-publish`, version `1.5.0`, sin token |
 | Cuenta/login ClawHub | PENDIENTE EXTERNO | No se ejecuto `clawhub login` |
 | Publicacion y scan remoto | PENDIENTE EXTERNO | No se hizo upload |
 
@@ -297,7 +297,7 @@ Este comando ya se ejecuto y no publica nada:
 npx --yes clawhub skill publish ./skills/lnurl-auth \
   --slug lnurl-auth \
   --name "LNURL Auth" \
-  --version 1.4.1 \
+  --version 1.5.0 \
   --categories security \
   --topics lightning,lnurl,authentication \
   --dry-run --json
@@ -312,7 +312,7 @@ clawhub whoami
 clawhub skill publish ./skills/lnurl-auth \
   --slug lnurl-auth \
   --name "LNURL Auth" \
-  --version 1.4.1 \
+  --version 1.5.0 \
   --categories security \
   --topics lightning,lnurl,authentication
 ```
@@ -351,7 +351,7 @@ clawhub package publish . \
 ### Unica accion manual
 
 ```bash
-clawhub package publish dyegolara/lnurl-auth-agents@v1.4.1 \
+clawhub package publish dyegolara/lnurl-auth-agents@v1.5.0 \
   --family bundle-plugin \
   --bundle-format claude \
   --host-targets openclaw \
