@@ -296,6 +296,12 @@ describe('key-guard hook', () => {
         `${nodeBin} ${lnurlJs} --keyfile ${keyPath}`,
         `node skills/lnurl-auth/scripts/lnurl_auth.js --keyfile ${keyPath}`,
         `lnurl-auth --json --keyfile ${keyPath} lnurl1`,
+        `lnurl_auth.js --keyfile ${keyPath}`,
+        `lnurl_auth.js --keyfile=${keyPath}`,
+        `./lnurl_auth.js --keyfile ${keyPath}`,
+        `skills/lnurl-auth/scripts/lnurl_auth.js --keyfile ${keyPath}`,
+        `${lnurlJs} --keyfile ${keyPath}`,
+        `${path.join(ROOT, 'skills/lnurl-auth/scripts/lnurl_auth.js')} --keyfile ${keyPath}`,
       ];
       for (const command of cases) {
         const result = await runHook(

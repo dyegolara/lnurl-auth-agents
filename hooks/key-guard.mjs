@@ -100,7 +100,7 @@ function isAllowedSignerCommand(text) {
 
   const firstBase = executableBase(tokens[0]);
 
-  if (firstBase === 'lnurl-auth') {
+  if (firstBase === 'lnurl-auth' || firstBase === 'lnurl_auth.js') {
     // ok
   } else if (isNodeExecutable(tokens[0])) {
     if (tokens.length < 2) return false;

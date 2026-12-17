@@ -6,6 +6,7 @@
 - Ship a portable `key-guard` hook on `PreToolUse` and `PostToolUse` to block reads of the default master key file and warn when tool output leaks the key.
 - Restrict the signer `--keyfile` exception to bundled `lnurl_auth.js`, `node` running that script, or the `lnurl-auth` bin only; deny chained shell commands that touch the key path any other way.
 - Scan each PreToolUse field string independently; allow the default key path only on one simple bundled-signer command with `--keyfile`, without shell chaining or `node` flags before the script.
+- Extend the signer exception to direct `lnurl_auth.js` invocations when `argv[0]` basename is exactly `lnurl_auth.js`, with the same `--keyfile`-only constraints as `lnurl-auth` and `node` paths.
 - Document Agent Plugin install in README; CI syntax-checks `hooks/key-guard.mjs`.
 - Bump release version to 1.5.0 across manifests; native client manifests unchanged in layout.
 
