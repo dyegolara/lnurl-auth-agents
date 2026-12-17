@@ -10,6 +10,9 @@ const PRE_DENY_REASON =
 const POST_WARN_CONTEXT =
   'The previous tool output contains the lnurl-auth plugin master signing key. Do not repeat, store, log, or commit it. Tell the user their master key was exposed in tool output so they can rotate it (generate a new key with --generate).';
 
+const SHELL_CONTROL_RE = /[;&|`<>\n]|&&|\|\||`|\$\(/;
+const LINE_CONTINUATION_RE = /\\\s*$/m;
+
 function defaultKeyPath() {
   return path.join(os.homedir(), KEY_REL);
 }
@@ -55,109 +58,98 @@ function executableBase(token) {
   return i === -1 ? token : token.slice(i + 1);
 }
 
-function isBundledSignerSegment(segment) {
-  const s = segment.trim();
-  if (!s) return true;
-  const first = s.split(/\s+/)[0];
-  const base = executableBase(first);
-
-  if (base === 'lnurl-auth') return true;
-  if (base === 'lnurl_auth.js') return true;
-
-  if (base === 'node') {
-    return (
-      /\blnurl_auth\.js(?:\s|$)/.test(s) ||
-      /skills\/lnurl-auth\/scripts\/lnurl_auth\.js/.test(s)
-    );
+function shellTokens(text) {
+  const tokens = [];
+  const re = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\S+/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    let t = m[0];
+    if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+      t = t.slice(1, -1);
+    }
+    tokens.push(t);
   }
-  return false;
+  return tokens;
 }
 
-const CHAIN_SPLIT_RE = /\s*(?:;|&&|\|\|?)\s*/;
+function isNodeExecutable(token) {
+  return token === 'node' || token.endsWith('/node');
+}
 
-function collectChainSegments(text) {
-  const segments = [];
-  const queue = [text];
-  while (queue.length > 0) {
-    let cur = queue.shift();
-    cur = cur.replace(/\$\(([^()]*)\)/g, (_, inner) => {
-      queue.push(inner);
-      return ' ';
-    });
-    for (const part of cur.split(CHAIN_SPLIT_RE)) {
-      const t = part.trim();
-      if (t) segments.push(t);
-    }
-  }
-  return segments;
+function isDashFlag(token) {
+  return token.startsWith('-');
 }
 
 function removeKeyfileOptions(text) {
   return text.replace(/--keyfile(?:=|\s+)(?:"[^"]*"|'[^']*'|\S+)/g, '');
 }
 
-function isSignerKeyfileOnly(text) {
+function hasKeyfileOption(text) {
+  return /--keyfile(?:=|\s+)\S+/.test(text);
+}
+
+function isAllowedSignerCommand(text) {
   if (referencesRawKey(text)) return false;
   if (!referencesKeyPath(text)) return false;
-  if (!/--keyfile(?:=|\s+)\S+/.test(text)) return false;
+  if (!hasKeyfileOption(text)) return false;
+  if (SHELL_CONTROL_RE.test(text)) return false;
+  if (LINE_CONTINUATION_RE.test(text)) return false;
 
-  for (const seg of collectChainSegments(text)) {
-    if (!isBundledSignerSegment(seg)) return false;
+  const tokens = shellTokens(text);
+  if (tokens.length === 0) return false;
+
+  const firstBase = executableBase(tokens[0]);
+
+  if (firstBase === 'lnurl-auth') {
+    // ok
+  } else if (isNodeExecutable(tokens[0])) {
+    if (tokens.length < 2) return false;
+    if (isDashFlag(tokens[1])) return false;
+    if (executableBase(tokens[1]) !== 'lnurl_auth.js') return false;
+  } else {
+    return false;
   }
 
   let stripped = removeKeyfileOptions(text);
-  stripped = stripped.replace(/\$\([^()]*\)/g, '');
-  return !referencesKeyPath(stripped);
+  stripped = stripped.replace(/\$\([^)]*\)/g, '');
+  if (referencesKeyPath(stripped)) return false;
+
+  return true;
 }
 
-function collectPreText(event) {
-  const chunks = [stringifyValue(event.tool_input)];
-  const profileInput = event.tool_profile?.input;
-  if (profileInput != null) {
-    if (typeof profileInput === 'object' && !Array.isArray(profileInput)) {
-      for (const value of Object.values(profileInput)) {
-        chunks.push(stringifyValue(value));
+function collectPreStrings(event) {
+  const strings = [];
+
+  function addValues(container) {
+    if (container == null) return;
+    if (typeof container === 'object' && !Array.isArray(container)) {
+      for (const value of Object.values(container)) {
+        const s = stringifyValue(value);
+        if (s) strings.push(s);
       }
+    } else {
+      const s = stringifyValue(container);
+      if (s) strings.push(s);
     }
-    chunks.push(stringifyValue(profileInput));
   }
-  return chunks.filter(Boolean).join('\n');
+
+  addValues(event.tool_input);
+  addValues(event.tool_profile?.input);
+  return strings;
 }
 
-function extractShellCommands(event) {
-  const commands = [];
-  const toolInput = event.tool_input;
-  if (toolInput != null && typeof toolInput === 'object' && typeof toolInput.command === 'string') {
-    commands.push(toolInput.command);
-  }
-  const profileInput = event.tool_profile?.input;
-  if (
-    profileInput != null &&
-    typeof profileInput === 'object' &&
-    typeof profileInput.command === 'string'
-  ) {
-    commands.push(profileInput.command);
-  }
-  return commands;
-}
-
-function preToolAllowsKeyReference(event) {
-  const commands = extractShellCommands(event);
-  if (commands.length > 0) {
-    return commands.every(
-      (cmd) =>
-        (!referencesKeyPath(cmd) && !referencesRawKey(cmd)) || isSignerKeyfileOnly(cmd),
-    );
-  }
-  const text = collectPreText(event);
-  return isSignerKeyfileOnly(text);
+function preStringShouldDeny(str) {
+  if (referencesRawKey(str)) return true;
+  if (referencesKeyPath(str)) return !isAllowedSignerCommand(str);
+  return false;
 }
 
 function handlePreToolUse(event) {
-  const text = collectPreText(event);
-  if (preToolAllowsKeyReference(event)) return;
-  if (referencesKeyPath(text) || referencesRawKey(text)) {
-    process.stdout.write(`${JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON })}\n`);
+  for (const str of collectPreStrings(event)) {
+    if (preStringShouldDeny(str)) {
+      process.stdout.write(`${JSON.stringify({ decision: 'deny', reason: PRE_DENY_REASON })}\n`);
+      return;
+    }
   }
 }
 
