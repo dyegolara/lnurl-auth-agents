@@ -221,7 +221,7 @@ Fuentes consultadas:
 |---|---|---|
 | `name`, `version`, `description`, `license` | LISTO | `package.json` |
 | `repository` y `bin` | LISTO | `package.json` |
-| `files` restrictivo | LISTO | 7 entradas intencionadas |
+| `files` restrictivo | LISTO | 6 entradas intencionadas |
 | Shebang ejecutable | LISTO | `lnurl_auth.js` mode `755` |
 | README y LICENSE | LISTO | Incluidos automaticamente y confirmados en pack |
 | Version sincronizada | LISTO | `1.5.0` en package, lock, plugins, MCP y skills |
@@ -232,11 +232,13 @@ Fuentes consultadas:
 ### Contenido del paquete
 
 `npm publish` y `npm pack --dry-run` producen el tarball **CLI** definido por
-`files` en `package.json`: `lnurl_auth.js`, `lib/`, el entrypoint MCP
-`mcp/server.js` (autosuficiente, sin dependencias npm), `SKILL.md`, README y
-LICENSE. **No** incluye los manifests Agent Plugins (`plugin.json`, `mcp.json`,
-`hooks.json`, `hooks/`); esos van con `clawhub package publish` del repositorio
-raiz (seccion 12b).
+`files` en `package.json` (6 entradas: `lnurl_auth.js`, `lib/`, el entrypoint MCP
+`mcp/server.js` (autosuficiente, sin dependencias npm), `SKILL.md`, `README.md` y
+`LICENSE`), mas `package.json`, que npm siempre empaqueta aunque no figure en
+`files`. La lista expandida de rutas dentro del tarball es la que imprime
+`npm pack --dry-run`. **No** incluye los manifests Agent Plugins (`plugin.json`,
+`mcp.json`, `hooks.json`, `hooks/`); esos van con `clawhub package publish` del
+repositorio raiz (seccion 12b).
 
 Excluye ademas tests, CI, `PUBLISHING.md`, `AGENTS.md`, manifests de
 marketplaces por cliente y el bundle de contribucion `skills/`; esos artefactos

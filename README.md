@@ -331,12 +331,8 @@ npm test
 ```
 
 All tests are **offline**, cost-free, and require no Lightning node. Run
-`npm test` for the current pass/fail summary.
-
-| Suite | What it tests |
-|---|---|
-| `test/selftest.test.js` | End-to-end roundtrip against a local mock LUD-04 server |
-| `test/unit.test.js` | bech32, DER, secp256k1, key derivation, official vectors |
+`npm test` for the current pass/fail summary and for every Vitest file under
+`test/` (CLI, MCP, key-guard, Agent Plugins schemas, publishing checks, and more).
 
 ### What the tests cover
 
