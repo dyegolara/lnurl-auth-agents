@@ -106,6 +106,48 @@ For the standard skills CLI, install the repository after it is public:
 npx skills add dyegolara/lnurl-auth-agents --skill lnurl-auth
 ```
 
+## Install as an Agent Plugin
+
+This repository is also a valid [Agent Plugins](https://agent-plugins.org) 1.1.0
+package. Loading the repo root gives compatible clients the same skill under
+`skills/lnurl-auth/`, the stdio MCP server via `mcp.json`, and (in hook-capable
+clients) the master-key guard in `hooks.json`.
+
+**Package contents:** `plugin.json`, `mcp.json`, `hooks.json`, `hooks/key-guard.mjs`,
+`skills/lnurl-auth/`, and `mcp/server.js`. Native per-client manifests
+(`.claude-plugin/`, `.codex-plugin/`, `.cursor-plugin/`, `openclaw.plugin.json`,
+`.mcp.json`) remain for clients that do not load Agent Plugins packages.
+
+**Hook-capable clients (today):** Codex, Cursor, GitHub Copilot, Kiro, and Google
+Antigravity run `PreToolUse` / `PostToolUse` hooks. Other Agent Plugins clients load
+the skill and MCP configuration but do not execute the key guard.
+
+**What the key guard blocks**
+
+- Reading or modifying `~/.config/lnurl-auth/master.key` (and equivalent path
+  spellings) via file tools or shell commands.
+- Passing `--key` with a 64-character hex master secret on the command line.
+- It allows the bundled `lnurl-auth` signer when the command only uses `--keyfile`
+  to point at the default key path—the signer reads the file internally and does not
+  print it.
+
+After a tool runs, if the output already contains your master key hex, the hook adds
+a warning so the agent does not repeat or store it.
+
+**Limits (read these before relying on the guard)**
+
+- Hooks run only in hook-capable clients; install the skill separately everywhere else.
+- The guard watches the **default** key path (`~/.config/lnurl-auth/master.key` via
+  `os.homedir()`). A custom `LNURL_AUTH_KEYFILE` is not visible to the hook.
+- Shell-command matching is text-based and best-effort; it is not a cryptographic
+  security boundary—treat it as a safety rail for well-behaved agents.
+
+The skills.sh one-liner is unchanged:
+
+```bash
+npx skills add dyegolara/lnurl-auth-agents --skill lnurl-auth
+```
+
 ### Claude Code
 
 ```bash

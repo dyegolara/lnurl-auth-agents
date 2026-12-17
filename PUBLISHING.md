@@ -16,9 +16,11 @@ contribuciones en cada plataforma y verificar la indexacion remota.
 ## Cambios realizados
 
 - `package.json` ahora tiene `files`, `engines.node` (`>=20.19.0`) y version
-  `1.4.1`.
-- `package-lock.json`, MCP, plugins y frontmatter usan la misma version
-  `1.4.1`.
+  `1.5.0`.
+- `package-lock.json`, MCP, plugins nativos (`.claude-plugin/`, `.codex-plugin/`,
+  `.cursor-plugin/`, `openclaw.plugin.json`) y el paquete Agent Plugins en la raiz
+  (`plugin.json`, `mcp.json`, `hooks.json`) usan la misma version `1.5.0`.
+- `VERSION` y `CHANGELOG.md` siguen la convencion del repositorio desde 1.5.0.
 - `skills.sh.json` usa el schema actual de skills.sh (`groupings`, no el
   formato obsoleto `skills: [...]`).
 - `skills/lnurl-auth/` es un bundle autonomo para OpenClaw/ClawHub, con
@@ -43,13 +45,13 @@ contribuciones en cada plataforma y verificar la indexacion remota.
 | `npm ci` | OK |
 | `npm audit --omit=dev --json` | OK - 0 vulnerabilidades runtime |
 | `npm test` | OK - 10 archivos, 164 tests |
-| `npm pack --dry-run --json` | OK - `lnurl-auth@1.4.1`, 10 archivos intencionados |
+| `npm pack --dry-run --json` | OK - `lnurl-auth@1.5.0`, artefacto CLI intencionado (sin manifests del plugin) |
 | `node --check` sobre CLI, handshake, MCP y helper portable | OK |
 | `git diff --check` | OK |
 | `openclaw/agent-skills/scripts/validate-skills` en checkout temporal oficial | OK - 9 skills |
 | `scripts/validate-skills.test.py` en checkout temporal oficial | OK - 9 tests |
 | `npx skills@latest add . --list` | OK - descubre 1 skill: `lnurl-auth` |
-| `clawhub skill publish ./skills/lnurl-auth ... --dry-run --json` | OK - `would-publish`, version `1.4.1`, 2 archivos |
+| `clawhub skill publish ./skills/lnurl-auth ... --dry-run --json` | OK - `would-publish`, version `1.5.0`, bundle skill + manifests Agent Plugins en ClawHub |
 | `claude plugin validate . --strict` | No ejecutable en este entorno: el binario nativo de Claude Code no esta instalado |
 
 El ultimo punto no es un gap del proyecto. Antes del envio a Claude Community,

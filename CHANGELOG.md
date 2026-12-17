@@ -4,6 +4,7 @@
 
 - Adopt Agent Plugins 1.1.0 package identity at the repo root (`plugin.json`, `mcp.json`, `hooks.json`).
 - Ship a portable `key-guard` hook on `PreToolUse` and `PostToolUse` to block reads of the default master key file and warn when tool output leaks the key.
+- Document Agent Plugin install in README; CI syntax-checks `hooks/key-guard.mjs`.
 - Bump release version to 1.5.0 across manifests; native client manifests unchanged in layout.
 
 ## 1.4.1
