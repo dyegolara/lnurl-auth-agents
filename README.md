@@ -330,16 +330,17 @@ See [`examples/programmatic.js`](./examples/programmatic.js) for a full example.
 npm test
 ```
 
-All tests are **offline**, cost-free, and require no Lightning node.
+All tests are **offline**, cost-free, and require no Lightning node. Run
+`npm test` for the current pass/fail summary.
 
-| Suite | What it tests | Count |
-|---|---|---|
-| `test/selftest.test.js` | End-to-end roundtrip against a local mock LUD-04 server | 7 tests |
-| `test/unit.test.js` | bech32, DER, secp256k1, key derivation, official vectors | 8 tests |
+| Suite | What it tests |
+|---|---|
+| `test/selftest.test.js` | End-to-end roundtrip against a local mock LUD-04 server |
+| `test/unit.test.js` | bech32, DER, secp256k1, key derivation, official vectors |
 
 ### What the tests cover
 
-**`test/selftest.test.js`** (mock server — 7 tests)
+**`test/selftest.test.js`** (mock server)
 
 - Happy-path sign → submit → verify roundtrip
 - Replay protection (k1 consumed after first use)
@@ -349,7 +350,7 @@ All tests are **offline**, cost-free, and require no Lightning node.
 - `--generate` properly overwrites existing keyfile
 - Odd-length hex k1 is rejected (no silent corruption)
 
-**`test/unit.test.js`** (offline — 8 tests)
+**`test/unit.test.js`** (offline)
 
 - bech32 roundtrip (random URL)
 - bech32 official LUD-01 vector

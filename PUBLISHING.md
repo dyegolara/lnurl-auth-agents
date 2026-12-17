@@ -36,7 +36,7 @@ contribuciones en cada plataforma y verificar la indexacion remota.
   dependencias npm: JSON-RPC 2.0 minimo conforme al protocolo MCP, usa la
   misma `lib/` vendored que el CLI. Arranca desde un clon limpio sin
   `npm install`.
-- La suite local termina en `164 tests passed`.
+- La suite local se valida con `npm test`.
 
 ## Evidencia ejecutada
 
@@ -44,14 +44,14 @@ contribuciones en cada plataforma y verificar la indexacion remota.
 |---|---|
 | `npm ci` | OK |
 | `npm audit --omit=dev --json` | OK - 0 vulnerabilidades runtime |
-| `npm test` | OK - 10 archivos, 164 tests |
-| `npm pack --dry-run --json` | OK - `lnurl-auth@1.5.0`, artefacto CLI intencionado (sin manifests del plugin) |
+| `npm test` | OK (ejecutar `npm test` para reproducir) |
+| `npm pack --dry-run --json` | OK - tarball CLI (`lnurl-auth@1.5.0`); sin manifests Agent Plugins (`plugin.json`, `mcp.json`, `hooks.json`, `hooks/`) |
 | `node --check` sobre CLI, handshake, MCP y helper portable | OK |
 | `git diff --check` | OK |
-| `openclaw/agent-skills/scripts/validate-skills` en checkout temporal oficial | OK - 9 skills |
-| `scripts/validate-skills.test.py` en checkout temporal oficial | OK - 9 tests |
+| `openclaw/agent-skills/scripts/validate-skills` en checkout temporal oficial | OK (ejecutar el validador en checkout oficial) |
+| `scripts/validate-skills.test.py` en checkout temporal oficial | OK (ejecutar pruebas del repo destino) |
 | `npx skills@latest add . --list` | OK - descubre 1 skill: `lnurl-auth` |
-| `clawhub skill publish ./skills/lnurl-auth ... --dry-run --json` | OK - `would-publish`, version `1.5.0`, bundle skill + manifests Agent Plugins en ClawHub |
+| `clawhub skill publish ./skills/lnurl-auth ... --dry-run --json` | OK - `would-publish`, version `1.5.0`; solo carpeta skill (`SKILL.md`, `scripts/lnurl_auth.js`); sin manifests Agent Plugins |
 | `claude plugin validate . --strict` | No ejecutable en este entorno: el binario nativo de Claude Code no esta instalado |
 
 El ultimo punto no es un gap del proyecto. Antes del envio a Claude Community,
@@ -72,7 +72,7 @@ Fuentes consultadas:
 | Requisito | Estado | Evidencia en este proyecto |
 |---|---|---|
 | `skills/<name>/SKILL.md` | LISTO | `skills/lnurl-auth/SKILL.md` |
-| Frontmatter YAML con `name` y `description` | LISTO | Validador oficial: `validated 9 skills` |
+| Frontmatter YAML con `name` y `description` | LISTO | Validador oficial ejecutado en checkout temporal |
 | Workflow portable y reutilizable | LISTO | Helper sin dependencias de npm; solo Node.js estandar |
 | Inputs, outputs, fallos y limites explicitos | LISTO | Secciones correspondientes del `SKILL.md` |
 | Licencia del proyecto MIT | LISTO | `LICENSE` en la raiz |
@@ -225,18 +225,22 @@ Fuentes consultadas:
 | Shebang ejecutable | LISTO | `lnurl_auth.js` mode `755` |
 | README y LICENSE | LISTO | Incluidos automaticamente y confirmados en pack |
 | Version sincronizada | LISTO | `1.5.0` en package, lock, plugins, MCP y skills |
-| Paquete construible | LISTO | `npm pack --dry-run`: 11 archivos, sin tests ni docs internos |
+| Paquete construible | LISTO | `npm pack --dry-run` lista el tarball CLI; sin tests ni docs internos |
 | Cuenta/login de npm | PENDIENTE EXTERNO | No se ejecuto `npm login` |
 | Publicacion en registry | PENDIENTE EXTERNO | `npm view lnurl-auth` devuelve 404 porque aun no se publico |
 
 ### Contenido del paquete
 
-El artefacto npm incluye `lnurl_auth.js`, `lib/` y el entrypoint MCP
+`npm publish` y `npm pack --dry-run` producen el tarball **CLI** definido por
+`files` en `package.json`: `lnurl_auth.js`, `lib/`, el entrypoint MCP
 `mcp/server.js` (autosuficiente, sin dependencias npm), `SKILL.md`, README y
-LICENSE. Excluye deliberadamente
-tests, CI, `PUBLISHING.md`, `AGENTS.md`, manifests de marketplaces y el bundle
-de contribucion `skills/`; esos artefactos se distribuyen desde GitHub en sus
-plataformas correspondientes.
+LICENSE. **No** incluye los manifests Agent Plugins (`plugin.json`, `mcp.json`,
+`hooks.json`, `hooks/`); esos van con `clawhub package publish` del repositorio
+raiz (seccion 12b).
+
+Excluye ademas tests, CI, `PUBLISHING.md`, `AGENTS.md`, manifests de
+marketplaces por cliente y el bundle de contribucion `skills/`; esos artefactos
+se distribuyen desde GitHub o ClawHub en sus plataformas correspondientes.
 
 ### Unica accion manual
 
@@ -284,7 +288,7 @@ excluye, asi que no altera el tarball.
 | `name` coincide con el directorio | LISTO | Ambos son `lnurl-auth` |
 | Archivos de soporte regulares | LISTO | `scripts/lnurl_auth.js` |
 | Metadata runtime de OpenClaw | LISTO | `metadata.openclaw.requires.bins` y `envVars` |
-| Bundle menor a los limites | LISTO | 2 archivos en dry-run |
+| Bundle menor a los limites | LISTO | Preflight `--dry-run` solo `SKILL.md` y `scripts/lnurl_auth.js` |
 | Preflight CLI | LISTO | `would-publish`, version `1.5.0`, sin token |
 | Cuenta/login ClawHub | PENDIENTE EXTERNO | No se ejecuto `clawhub login` |
 | Publicacion y scan remoto | PENDIENTE EXTERNO | No se hizo upload |
@@ -327,9 +331,24 @@ openclaw skills verify @<publisher>/lnurl-auth --card
 
 ## 12b. ClawHub bundle-plugin (repositorio raiz)
 
-Ademas del skill, el repositorio raiz se puede publicar en ClawHub como
-**bundle-plugin** (family `bundle-plugin`, formato `claude`). ClawHub redistribuye
-el bundle para OpenClaw, que mapea `skills/` y el MCP de `.mcp.json` a sus
+Ademas del skill (`clawhub skill publish ./skills/lnurl-auth`, seccion 12), el
+repositorio raiz se publica en ClawHub como **bundle-plugin** (family
+`bundle-plugin`, formato `claude`):
+
+```bash
+clawhub package publish . --family bundle-plugin ...
+```
+
+Ese comando **no** es el publish del skill folder; lleva los manifests Agent
+Plugins y el runtime que el skill publish deja fuera.
+
+### Que incluye el bundle-plugin
+
+`clawhub package publish` en la raiz empaqueta, entre otros archivos de runtime,
+`plugin.json`, `mcp.json`, `hooks.json` y `hooks/`. `.clawhubignore` excluye
+tests, docs internos y artefactos de desarrollo para que esos manifests y el
+helper sigan en el bundle distribuido. ClawHub redistribuye el bundle para
+OpenClaw, que mapea `skills/` y el MCP declarado en los manifests a sus
 capacidades nativas.
 
 ### Requisitos
@@ -337,6 +356,8 @@ capacidades nativas.
 - `openclaw.plugin.json` en la raiz (agregado en v1.4.1) — lo exige
   `clawhub package publish` para todo family.
 - `.mcp.json` declara el servidor stdio `node mcp/server.js` (sin dependencias).
+- Manifests Agent Plugins en la raiz: `plugin.json`, `mcp.json`, `hooks.json`,
+  `hooks/`.
 - `clawhub package validate .` sin issues (Plugin Inspector).
 
 ### Preflight reproducible
@@ -378,7 +399,7 @@ openclaw plugins install clawhub:lnurl-auth
 - [x] Paquete npm limitado, versionado y packable.
 - [x] Skill ClawHub con preflight `--dry-run` exitoso.
 - [x] Documentacion y ejemplos alineados con LUD-04 GET.
-- [x] CI y 164 tests locales.
+- [x] CI y suite local (`npm test`).
 
 ### Acciones externas que quedan para el mantenedor
 
