@@ -1,6 +1,6 @@
 {
   "name": "lnurl-auth",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "LNURL-auth (LUD-04) signer for LLM agents",
   "main": "lnurl_auth.js",
   "files": [
@@ -39,6 +39,8 @@
     "lnurl-auth": "lnurl_auth.js"
   },
   "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
     "bech32": "^2.0.0",
     "vitest": "^4.1.10"
   }

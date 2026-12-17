@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "lnurl-auth",
+  "version": "1.5.0",
+  "displayName": "LNURL Auth",
+  "description": "LNURL-auth (LUD-04) — Sign in with Lightning for LLM agents. No wallet, no node, no payment required.",
+  "author": {
+    "name": "dyegolara",
+    "url": "https://github.com/dyegolara"
+  },
+  "homepage": "https://github.com/dyegolara/lnurl-auth-agents",
+  "repository": "https://github.com/dyegolara/lnurl-auth-agents",
+  "license": "MIT",
+  "keywords": ["lnurl", "lnurl-auth", "lud-04", "lightning", "auth", "agent-skill"],
+  "privacyPolicyUrl": "https://github.com/dyegolara/lnurl-auth-agents/blob/main/PRIVACY.md"
+}
